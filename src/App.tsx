@@ -10,7 +10,7 @@ import { Login } from './pages/Login'
 import { Settings } from './pages/Settings'
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-dvh items-center justify-center p-6 text-center text-slate-500">{children}</div>
+  return <div className="flex min-h-dvh items-center justify-center p-6 text-center text-muted">{children}</div>
 }
 
 function AuthedApp() {
@@ -21,7 +21,7 @@ function AuthedApp() {
       <Centered>
         <div>
           <p>Não foi possível carregar os dados: {error}</p>
-          <button onClick={() => supabase.auth.signOut()} className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 text-slate-700">
+          <button onClick={() => supabase.auth.signOut()} className="mt-4 rounded-lg border border-[#b8c4be] px-4 py-2.5 font-medium text-ink active:bg-wash">
             Sair
           </button>
         </div>

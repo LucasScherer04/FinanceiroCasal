@@ -1,14 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { DestinationIcon } from '../components/DestinationIcon'
+import { Field, Segmented, fieldCls, primaryBtn } from '../components/ui'
 import { useData } from '../hooks/useData'
 import { formatBRL } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { DESTINATION_ICON, DESTINATION_LABEL, rateLabel, type Destination, type DestinationKind } from '../types'
+import { DESTINATION_LABEL, rateLabel, type Destination, type DestinationKind } from '../types'
 
-const COLORS = ['#059669', '#0ea5e9', '#6366f1', '#a855f7', '#ec4899', '#f43f5e', '#f97316', '#eab308']
+// sem verde nem laranja: são as cores do próprio app
+const COLORS: [hex: string, name: string][] = [
+  ['#2563eb', 'Azul'],
+  ['#0284c7', 'Azul-claro'],
+  ['#7c3aed', 'Roxo'],
+  ['#db2777', 'Rosa'],
+  ['#9f1239', 'Vinho'],
+  ['#475569', 'Grafite'],
+]
 
-const card = 'mb-4 rounded-2xl bg-white p-4 shadow-sm'
-const input = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2'
-const btn = 'rounded-lg bg-brand px-4 py-2 font-medium text-white active:bg-brand-dark disabled:opacity-60'
+const section = 'mb-10 space-y-4'
+const heading = 'border-b border-ink pb-2 text-lg font-bold'
 
 type RateMode = 'cdi' | 'fixa' | 'nenhum'
 interface Rate {
@@ -48,29 +57,26 @@ const RATE_MODES: [RateMode, string][] = [
 function RateInput({ rate, onChange }: { rate: Rate; onChange: (r: Rate) => void }) {
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200 p-1 text-xs">
-        {RATE_MODES.map(([m, label]) => (
-          <button
-            key={m}
-            type="button"
-            onClick={() =>
-              onChange({ mode: m, value: m === rate.mode ? rate.value : m === 'cdi' ? '100' : m === 'fixa' ? '3' : '' })
-            }
-            className={`rounded-md py-1.5 font-medium ${rate.mode === m ? 'bg-white shadow-sm' : 'text-slate-600'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Como rende"
+        options={RATE_MODES}
+        value={rate.mode}
+        onChange={(m) =>
+          onChange({ mode: m, value: m === rate.mode ? rate.value : m === 'cdi' ? '100' : m === 'fixa' ? '3' : '' })
+        }
+      />
       {rate.mode !== 'nenhum' && (
-        <div className="flex items-center rounded-lg border border-slate-300 bg-white pr-3">
+        <div className="relative">
           <input
+            aria-label={rate.mode === 'cdi' ? 'Porcentagem do CDI' : 'Taxa ao ano'}
             value={rate.value}
             onChange={(e) => onChange({ ...rate, value: e.target.value })}
             inputMode="decimal"
-            className="w-full rounded-lg bg-transparent px-3 py-2 outline-none"
+            className={`${fieldCls} pr-24`}
           />
-          <span className="shrink-0 text-sm text-slate-500">{rate.mode === 'cdi' ? '% do CDI' : '% ao ano'}</span>
+          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted">
+            {rate.mode === 'cdi' ? '% do CDI' : '% ao ano'}
+          </span>
         </div>
       )}
     </div>
@@ -83,7 +89,7 @@ export function Settings() {
 
   // perfil
   const [name, setName] = useState(me?.name ?? '')
-  const [color, setColor] = useState(me?.color ?? COLORS[0])
+  const [color, setColor] = useState(me?.color ?? COLORS[0][0])
   useEffect(() => {
     if (me) {
       setName(me.name)
@@ -159,117 +165,133 @@ export function Settings() {
   }
 
   return (
-    <div className="pt-safe px-4">
-      <h1 className="py-4 text-xl font-bold">Ajustes</h1>
-      {msg && (
-        <p className="mb-3 rounded-lg bg-slate-800 px-3 py-2 text-sm text-white" onClick={() => setMsg(null)}>
-          {msg}
-        </p>
-      )}
+    <div className="pt-safe px-5">
+      <h1 className="pt-6 pb-5 text-2xl font-bold tracking-tight">Ajustes</h1>
 
-      <form onSubmit={saveProfile} className={card}>
-        <h2 className="mb-3 font-semibold">Meu perfil</h2>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={30} className={input} placeholder="Seu nome" />
-        <div className="my-3 flex flex-wrap gap-2">
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={c}
-              onClick={() => setColor(c)}
-              className={`h-8 w-8 rounded-full ${color === c ? 'ring-2 ring-slate-900 ring-offset-2' : ''}`}
-              style={{ background: c }}
-            />
-          ))}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-24 z-10 mx-auto max-w-md px-5">
+        {msg && (
+          <button
+            type="button"
+            onClick={() => setMsg(null)}
+            className="pointer-events-auto flex w-full items-center justify-between gap-3 rounded-lg bg-ink px-4 py-3 text-left text-white"
+          >
+            {msg}
+            <span className="shrink-0 text-sm font-semibold underline">Fechar</span>
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={saveProfile} className={section}>
+        <h2 className={heading}>Meu perfil</h2>
+        <Field label="Nome">
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={30} className={fieldCls} />
+        </Field>
+        <div>
+          <p className="text-sm font-medium">Minha cor</p>
+          <div role="group" aria-label="Minha cor" className="mt-2 flex flex-wrap gap-2.5">
+            {COLORS.map(([hex, colorName]) => (
+              <button
+                key={hex}
+                type="button"
+                aria-label={colorName}
+                aria-pressed={color === hex}
+                onClick={() => setColor(hex)}
+                className={`h-11 w-11 rounded-full ${color === hex ? 'ring-2 ring-ink ring-offset-2' : ''}`}
+                style={{ background: hex }}
+              />
+            ))}
+          </div>
         </div>
-        <button className={btn}>Salvar perfil</button>
+        <button className={primaryBtn}>Salvar perfil</button>
       </form>
 
-      <form onSubmit={saveGoal} className={card}>
-        <h2 className="mb-3 font-semibold">Meta</h2>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} required className={`${input} mb-2`} placeholder="Nome da meta" />
-        <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" required className={`${input} mb-1`} />
-        <p className="mb-3 text-xs text-slate-500">Atual: {formatBRL(goal?.target_amount ?? 0)}</p>
-        <button className={btn}>Salvar meta</button>
+      <form onSubmit={saveGoal} className={section}>
+        <h2 className={heading}>Meta</h2>
+        <Field label="Nome da meta">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} required className={fieldCls} />
+        </Field>
+        <Field label="Valor (R$)" hint={`Atual: ${formatBRL(goal?.target_amount ?? 0)}`}>
+          <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" required className={fieldCls} />
+        </Field>
+        <button className={primaryBtn}>Salvar meta</button>
       </form>
 
-      <section className={card}>
-        <h2 className="mb-3 font-semibold">Caixinhas, investimentos e FGTS</h2>
-        {destinations.length === 0 && <p className="mb-2 text-sm text-slate-500">Nenhum cadastrado.</p>}
-        <ul className="mb-4 divide-y divide-slate-100">
+      <section className="mb-10">
+        <h2 className={heading}>Caixinhas, investimentos e FGTS</h2>
+        {destinations.length === 0 && <p className="mt-3 text-muted">Nenhum cadastrado.</p>}
+        <ul className="divide-y divide-line">
           {destinations.map((d) => {
             const label = rateLabel(d)
             return (
-              <li key={d.id} className="py-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate">{DESTINATION_ICON[d.kind]} {d.name}</p>
-                    <p className="text-xs text-slate-500">
-                      {label ? `${label} · rendimento automático` : 'Rendimento manual'}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-3 text-sm">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingId(editingId === d.id ? null : d.id)
-                        setEditRate(rateOf(d))
-                      }}
-                      className="text-brand"
-                    >
-                      Rendimento
-                    </button>
-                    <button type="button" onClick={() => removeDestination(d.id, d.name)} className="text-rose-600">
-                      Remover
-                    </button>
+              <li key={d.id} className="py-3">
+                <div className="flex items-start gap-3">
+                  <DestinationIcon kind={d.kind} className="mt-0.5 h-5 w-5" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{d.name}</p>
+                    <p className="text-sm text-muted">{label ? `Rende ${label}` : 'Rendimento manual'}</p>
+                    <div className="-mb-2 -ml-2 flex text-sm font-medium">
+                      <button
+                        type="button"
+                        aria-expanded={editingId === d.id}
+                        onClick={() => {
+                          setEditingId(editingId === d.id ? null : d.id)
+                          setEditRate(rateOf(d))
+                        }}
+                        className="min-h-11 px-2 text-brand"
+                      >
+                        {editingId === d.id ? 'Cancelar' : 'Mudar rendimento'}
+                      </button>
+                      <button type="button" onClick={() => removeDestination(d.id, d.name)} className="min-h-11 px-2 text-out">
+                        Remover
+                      </button>
+                    </div>
                   </div>
                 </div>
                 {editingId === d.id && (
-                  <div className="mt-2 space-y-2">
+                  <div className="mt-3 mb-1 space-y-2">
                     <RateInput rate={editRate} onChange={setEditRate} />
-                    <button type="button" onClick={() => saveRate(d.id)} className={`${btn} w-full`}>Salvar</button>
+                    <button type="button" onClick={() => saveRate(d.id)} className={primaryBtn}>Salvar rendimento</button>
                   </div>
                 )}
               </li>
             )
           })}
         </ul>
-        <form onSubmit={addDestination} className="space-y-2 rounded-xl bg-slate-50 p-3">
-          <p className="text-sm font-medium">Adicionar</p>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-200 p-1 text-sm">
-            {(Object.keys(DESTINATION_LABEL) as DestinationKind[]).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => changeKind(k)}
-                className={`rounded-md py-1.5 font-medium ${destKind === k ? 'bg-white shadow-sm' : 'text-slate-600'}`}
-              >
-                {DESTINATION_ICON[k]} {DESTINATION_LABEL[k]}
-              </button>
-            ))}
-          </div>
+      </section>
+
+      <form onSubmit={addDestination} className={section}>
+        <h2 className={heading}>Adicionar onde guardar</h2>
+        <Segmented
+          label="Tipo"
+          options={Object.entries(DESTINATION_LABEL) as [DestinationKind, string][]}
+          value={destKind}
+          onChange={changeKind}
+        />
+        <Field label="Nome">
           <input
             value={destName}
             onChange={(e) => setDestName(e.target.value)}
-            className={input}
+            className={fieldCls}
             placeholder={destKind === 'fgts' ? 'Ex.: FGTS Lucas' : destKind === 'caixinha' ? 'Ex.: Caixinha Nubank' : 'Ex.: CDB Inter'}
           />
-          <p className="pt-1 text-xs font-medium text-slate-600">Como rende</p>
+        </Field>
+        <div>
+          <p className="mb-1 text-sm font-medium">Como rende</p>
           <RateInput rate={destRate} onChange={setDestRate} />
-          <p className="text-xs text-slate-500">
+          <p className="mt-2 text-sm text-muted">
             {destKind === 'fgts'
               ? 'O FGTS rende 3% ao ano + TR. Deixamos 3% a.a.; para incluir a TR, aumente a taxa (ex.: 4,5). Lance como depósito o saldo atual do extrato do FGTS e, depois, os depósitos mensais. A distribuição de lucros anual pode ser lançada como "Rendimento".'
               : 'Ex.: Caixinha Nubank = 100% do CDI, CDB 110% = 110. "Manual" para o que não rende sozinho (ex.: ações).'}
           </p>
-          <button className={`${btn} w-full`}>Adicionar</button>
-        </form>
-      </section>
+        </div>
+        <button className={primaryBtn}>Adicionar</button>
+      </form>
 
       <button
         onClick={() => supabase.auth.signOut()}
-        className="mb-6 w-full rounded-xl border border-slate-300 bg-white py-3 font-medium text-slate-700"
+        className="mb-6 min-h-12 w-full rounded-lg border border-[#b8c4be] font-medium active:bg-wash"
       >
-        Sair
+        Sair da conta
       </button>
     </div>
   )

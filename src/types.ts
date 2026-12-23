@@ -23,12 +23,6 @@ export interface Destination {
   annual_rate: number | null
 }
 
-export const DESTINATION_ICON: Record<DestinationKind, string> = {
-  caixinha: '🐷',
-  investimento: '📈',
-  fgts: '🏦',
-}
-
 export const DESTINATION_LABEL: Record<DestinationKind, string> = {
   caixinha: 'Caixinha',
   investimento: 'Investimento',

@@ -11,7 +11,8 @@ export function MoneyInput({ cents, onChange }: Props) {
     <input
       inputMode="numeric"
       autoComplete="off"
-      className="w-full bg-transparent text-center text-4xl font-bold tabular-nums outline-none"
+      aria-label="Valor"
+      className="w-full border-b-2 border-current bg-transparent pb-2 text-[2.5rem] leading-tight font-bold tracking-tight tabular-nums outline-none"
       value={formatBRL(cents / 100)}
       onChange={(e) => {
         const digits = e.target.value.replace(/\D/g, '').slice(0, 11)

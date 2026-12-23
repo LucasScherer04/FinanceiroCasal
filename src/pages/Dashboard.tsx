@@ -1,13 +1,17 @@
 import { Link } from 'react-router'
+import { Avatar } from '../components/Avatar'
+import { DestinationIcon } from '../components/DestinationIcon'
 import { EntryItem } from '../components/EntryItem'
+import { HeartHouse } from '../components/HeartHouse'
 import { Logo } from '../components/Logo'
-import { ProgressBar } from '../components/ProgressBar'
 import { useData } from '../hooks/useData'
 import { useYields } from '../hooks/useYields'
 import { formatBRL, formatDate, sumEntries } from '../lib/format'
-import { DESTINATION_ICON, rateLabel } from '../types'
+import { rateLabel } from '../types'
 
 const pctFmt = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+/** Valor redondo sem centavos: R$ 100.000 */
+const shortBRL = (v: number) => formatBRL(v).replace(/,00$/, '')
 
 export function Dashboard() {
   const { goal, profiles, entries, destinations, me } = useData()
@@ -36,80 +40,93 @@ export function Dashboard() {
 
   return (
     <div>
-      <header className="pt-safe rounded-b-3xl bg-gradient-to-br from-emerald-600 to-teal-700 px-5 pb-6 text-white">
-        <div className="flex items-center gap-2 pt-5">
-          <Logo className="h-8 w-8 drop-shadow" />
-          <p className="text-sm font-medium opacity-90">{goal?.title ?? 'Nosso apartamento'}</p>
+      <header className="pt-safe bg-brand px-5 text-white">
+        <div className="flex items-center gap-2.5 pt-5">
+          <Logo className="h-8 w-8" />
+          <h1 className="min-w-0 truncate font-medium">{goal?.title ?? 'Nosso apartamento'}</h1>
         </div>
-        <p className="mt-3 text-4xl font-bold tabular-nums">{formatBRL(total)}</p>
-        <p className="text-sm opacity-80">de {formatBRL(target)}</p>
-        {y.total > 0.005 && (
-          <p className="mt-1 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
-            📈 +{formatBRL(y.total)} de rendimento
-          </p>
-        )}
-        <div className="mt-4">
-          <ProgressBar target={target} parts={perPerson} />
-        </div>
-        <div className="mt-2 flex justify-between text-sm">
-          <span className="font-semibold">{pct.toFixed(1).replace('.', ',')}%</span>
-          <span className="opacity-90">
-            {remaining > 0 ? `Faltam ${formatBRL(remaining)}` : 'Meta batida! 🎉'}
-          </span>
-        </div>
+        <p className="mt-5 text-[2.5rem] leading-none font-bold tracking-tight tabular-nums">{formatBRL(total)}</p>
+        <p className="mt-2 mb-5">
+          {remaining > 0 ? `Faltam ${formatBRL(remaining)} para ${shortBRL(target)}` : `Meta de ${shortBRL(target)} batida!`}
+        </p>
+        <HeartHouse
+          label="Progresso da meta"
+          text={`${pct.toFixed(1).replace('.', ',')}%`}
+          target={target}
+          parts={perPerson.map(({ profile, value }) => ({ color: profile.color, value }))}
+        />
       </header>
 
-      <section className="grid grid-cols-2 gap-3 px-4 pt-4">
-        {perPerson.map(({ profile, value, yieldValue }) => (
-          <div key={profile.id} className="rounded-2xl bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full" style={{ background: profile.color }} />
-              <span className="truncate text-sm font-medium">{profile.name}</span>
-            </div>
-            <p className="mt-2 text-lg font-bold tabular-nums">{formatBRL(value)}</p>
-            <p className="text-xs text-slate-500">
-              {total > 0 ? Math.round((value / total) * 100) : 0}% do total
-              {yieldValue > 0.005 && <span className="text-emerald-600"> · +{formatBRL(yieldValue)}</span>}
-            </p>
-          </div>
-        ))}
+      <section className="mx-5 mt-7">
+        <h2 className="text-lg font-bold">Quanto cada um guardou</h2>
+        <ul className="mt-1 divide-y divide-line">
+          {perPerson.map(({ profile, value, yieldValue }) => (
+            <li key={profile.id} className="flex items-center gap-3 py-3.5">
+              <Avatar profile={profile} className="h-11 w-11 text-lg" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{profile.name}</p>
+                <p className="text-sm text-muted tabular-nums">
+                  {total > 0 ? Math.round((value / total) * 100) : 0}% do total
+                </p>
+              </div>
+              <div className="shrink-0 text-right tabular-nums">
+                <p className="text-xl leading-6 font-bold tracking-tight">{formatBRL(value)}</p>
+                {yieldValue > 0.005 && <p className="text-sm text-brand">rendeu {formatBRL(yieldValue)}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {perDestination.length > 0 && (
-        <section className="mx-4 mt-4 rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="mb-2 font-semibold">Onde está o dinheiro</h2>
-          <div className="divide-y divide-slate-100">
+        <section className="mx-5 mt-9">
+          <h2 className="text-lg font-bold">Onde está o dinheiro</h2>
+          <ul className="mt-1 divide-y divide-line">
             {perDestination.map(({ d, value, yieldValue }) => (
-              <div key={d.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate">
-                    {DESTINATION_ICON[d.kind]} {d.name}
-                  </p>
-                  {rateLabel(d) ? (
-                    <p className="text-xs text-slate-500">{rateLabel(d)}</p>
-                  ) : null}
+              <li key={d.id} className="flex items-start gap-3 py-3">
+                <DestinationIcon kind={d.kind} className="mt-0.5 h-5 w-5" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{d.name}</p>
+                  {rateLabel(d) && <p className="text-sm text-muted">{rateLabel(d)}</p>}
                 </div>
-                <div className="shrink-0 text-right">
-                  <p className="font-medium tabular-nums">{formatBRL(value)}</p>
-                  {yieldValue > 0.005 && (
-                    <p className="text-xs text-emerald-600 tabular-nums">+{formatBRL(yieldValue)}</p>
-                  )}
+                <div className="shrink-0 text-right tabular-nums">
+                  <p className="font-semibold">{formatBRL(value)}</p>
+                  {yieldValue > 0.005 && <p className="text-sm text-brand">rendeu {formatBRL(yieldValue)}</p>}
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
+          {y.total > 0.005 && (
+            <p className="flex justify-between gap-3 border-t border-ink pt-3 text-sm">
+              <span>Rendimento somado</span>
+              <span className="font-semibold text-brand tabular-nums">{formatBRL(y.total)}</span>
+            </p>
+          )}
+          <p className="mt-2 text-sm text-muted empty:hidden">
+            {y.status === 'loading' && 'Atualizando CDI…'}
+            {y.status === 'error' && 'Não foi possível buscar o CDI agora; o rendimento será atualizado depois.'}
+            {y.status === 'ok' &&
+              y.cdiAnnual != null &&
+              `Estimativa bruta, antes do IR. CDI de ${pctFmt(y.cdiAnnual)}% a.a., atualizado até ${y.lastRateDate ? formatDate(y.lastRateDate) : '—'}.`}
+          </p>
         </section>
       )}
 
-      <section className="mx-4 mt-4 rounded-2xl bg-white px-4 pt-3 shadow-sm">
+      <section className="mx-5 mt-9">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Últimos lançamentos</h2>
-          <Link to="/historico" className="text-sm text-brand">Ver todos</Link>
+          <h2 className="text-lg font-bold">Últimos lançamentos</h2>
+          {entries.length > 0 && (
+            <Link to="/historico" className="-mr-2 px-2 py-2 text-sm font-semibold text-brand">
+              Ver todos
+            </Link>
+          )}
         </div>
         {entries.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">Nenhum lançamento ainda. Toque no + para começar!</p>
+          <p className="mt-1 text-muted">
+            Nenhum lançamento ainda. Toque em Lançar para registrar o primeiro depósito e começar a encher o coração.
+          </p>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-line">
             {entries.slice(0, 5).map((e) => (
               <EntryItem
                 key={e.id}
@@ -122,23 +139,6 @@ export function Dashboard() {
           </div>
         )}
       </section>
-
-      <p className="mx-6 mt-4 text-center text-xs text-slate-400">
-        {y.status === 'loading' && 'Atualizando CDI…'}
-        {y.status === 'error' && 'Não foi possível buscar o CDI agora; o rendimento será atualizado depois.'}
-        {y.status === 'ok' &&
-          y.cdiAnnual != null &&
-          `Rendimento estimado, bruto (antes do IR). CDI ${pctFmt(y.cdiAnnual)}% a.a. · atualizado até ${y.lastRateDate ? formatDate(y.lastRateDate) : '—'}.`}
-      </p>
-
-      <Link
-        to="/novo"
-        aria-label="Novo lançamento"
-        className="fixed bottom-24 right-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-3xl text-white shadow-lg active:bg-brand-dark"
-        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
-      >
-        +
-      </Link>
     </div>
   )
 }

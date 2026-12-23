@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { MoneyInput } from '../components/MoneyInput'
+import { Field, Segmented, fieldCls, primaryBtn } from '../components/ui'
 import { useData } from '../hooks/useData'
 import { todayISO } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { hasAutoYield } from '../lib/yield'
-import { DESTINATION_ICON, ENTRY_TYPE_LABEL, rateLabel, type EntryType } from '../types'
+import { ENTRY_TYPE_LABEL, rateLabel, type EntryType } from '../types'
 
 const TYPES: EntryType[] = ['deposito', 'rendimento', 'retirada']
 
@@ -31,10 +32,10 @@ export function EntryForm() {
   const types = autoYield && !isFgts && type !== 'rendimento' ? TYPES.filter((t) => t !== 'rendimento') : TYPES
 
   if (id && !existing) {
-    return <p className="p-6 text-center text-slate-500">Lançamento não encontrado.</p>
+    return <p className="p-6 text-center text-muted">Lançamento não encontrado.</p>
   }
   if (existing && existing.user_id !== me?.id) {
-    return <p className="p-6 text-center text-slate-500">Você só pode editar seus próprios lançamentos.</p>
+    return <p className="p-6 text-center text-muted">Você só pode editar seus próprios lançamentos.</p>
   }
 
   async function save(e: FormEvent) {
@@ -77,96 +78,78 @@ export function EntryForm() {
   }
 
   return (
-    <form onSubmit={save} className="pt-safe px-4">
-      <div className="flex items-center justify-between py-4">
-        <button type="button" onClick={() => navigate(-1)} className="text-slate-500">Cancelar</button>
-        <h1 className="font-semibold">{existing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
-        <span className="w-16" />
+    <form onSubmit={save} className="pt-safe mx-auto max-w-md px-5 pb-8">
+      <div className="flex items-center justify-between gap-3 pt-4 pb-5">
+        <h1 className="text-2xl font-bold tracking-tight">{existing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
+        <button type="button" onClick={() => navigate(-1)} className="-mr-2 min-h-11 px-2 font-medium text-muted">
+          Cancelar
+        </button>
       </div>
 
-      <div className={`grid gap-1 rounded-xl bg-slate-200 p-1 ${types.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-        {types.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setType(t)}
-            className={`rounded-lg py-2 text-sm font-medium ${type === t ? 'bg-white shadow-sm' : 'text-slate-600'}`}
-          >
-            {ENTRY_TYPE_LABEL[t]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Tipo de lançamento"
+        options={types.map((t) => [t, ENTRY_TYPE_LABEL[t]] as const)}
+        value={type}
+        onChange={setType}
+      />
 
-      <div className={`my-8 ${type === 'retirada' ? 'text-rose-600' : 'text-emerald-600'}`}>
+      <div className={`my-8 ${type === 'retirada' ? 'text-out' : 'text-brand'}`}>
         <MoneyInput cents={cents} onChange={setCents} />
       </div>
 
-      <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-        <label className="block">
-          <span className="text-sm text-slate-500">Onde</span>
-          {destinations.length === 0 ? (
-            <p className="mt-1 text-sm">
-              Nenhuma caixinha cadastrada. <Link to="/ajustes" className="text-brand underline">Cadastrar</Link>
-            </p>
-          ) : (
-            <select
-              value={destinationId}
-              onChange={(e) => setDestinationId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-            >
-              <option value="">— Não informar —</option>
-              {destinations.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {DESTINATION_ICON[d.kind]} {d.name}
-                  {rateLabel(d) ? ` · ${rateLabel(d)}` : ''}
-                </option>
-              ))}
-            </select>
-          )}
-          {autoYield && (
-            <p className="mt-1 text-xs text-emerald-700">
-              Rende {rateLabel(selectedDest!)}: o rendimento é calculado sozinho, todo dia.
-              {isFgts && ' Use "Rendimento" só para a distribuição de lucros anual do FGTS.'}
-            </p>
-          )}
-          {autoYield && !isFgts && type === 'rendimento' && (
-            <p className="mt-1 text-xs text-amber-700">
-              Atenção: esta caixinha já rende automaticamente; lançar rendimento à mão vai contar em dobro.
-            </p>
-          )}
-        </label>
-        <label className="block">
-          <span className="text-sm text-slate-500">Data</span>
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
-          />
-        </label>
-        <label className="block">
-          <span className="text-sm text-slate-500">Observação (opcional)</span>
+      <div className="space-y-5">
+        {destinations.length === 0 ? (
+          <p>
+            Nenhuma caixinha cadastrada.{' '}
+            <Link to="/ajustes" className="font-semibold text-brand underline">Cadastrar</Link>
+          </p>
+        ) : (
+          <div>
+            <Field label="Onde">
+              <select value={destinationId} onChange={(e) => setDestinationId(e.target.value)} className={fieldCls}>
+                <option value="">Não informar</option>
+                {destinations.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                    {rateLabel(d) ? ` (${rateLabel(d)})` : ''}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {autoYield && (
+              <p className="mt-1.5 text-sm text-muted">
+                Rende {rateLabel(selectedDest!)}: o rendimento é calculado sozinho, todo dia.
+                {isFgts && ' Use "Rendimento" só para a distribuição de lucros anual do FGTS.'}
+              </p>
+            )}
+            {autoYield && !isFgts && type === 'rendimento' && (
+              <p className="mt-1.5 text-sm font-medium text-amber-800">
+                Atenção: esta caixinha já rende automaticamente; lançar rendimento à mão vai contar em dobro.
+              </p>
+            )}
+          </div>
+        )}
+        <Field label="Data">
+          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={fieldCls} />
+        </Field>
+        <Field label="Observação (opcional)">
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={120}
             placeholder="Ex.: 13º salário"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+            className={fieldCls}
           />
-        </label>
+        </Field>
       </div>
 
-      {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
+      {error && <p role="alert" className="mt-5 font-medium text-out">{error}</p>}
 
-      <button
-        disabled={busy}
-        className="mt-6 w-full rounded-xl bg-brand py-3 font-semibold text-white active:bg-brand-dark disabled:opacity-60"
-      >
-        {busy ? 'Salvando…' : 'Salvar'}
+      <button disabled={busy} className={`${primaryBtn} mt-7 min-h-12 w-full`}>
+        {busy ? 'Salvando…' : existing ? 'Salvar alterações' : `Salvar ${ENTRY_TYPE_LABEL[type].toLowerCase()}`}
       </button>
       {existing && (
-        <button type="button" onClick={remove} disabled={busy} className="mt-3 w-full py-3 text-rose-600">
+        <button type="button" onClick={remove} disabled={busy} className="mt-2 min-h-12 w-full font-medium text-out">
           Apagar lançamento
         </button>
       )}

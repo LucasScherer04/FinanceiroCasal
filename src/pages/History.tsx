@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { EntryItem } from '../components/EntryItem'
+import { fieldCls } from '../components/ui'
 import { useData } from '../hooks/useData'
 import { formatBRL, formatMonth, sumEntries } from '../lib/format'
 import { ENTRY_TYPE_LABEL, type Entry, type EntryType } from '../types'
@@ -19,35 +20,37 @@ export function History() {
     return [...map.entries()]
   }, [entries, person, type])
 
-  const selectCls = 'flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm'
-
   return (
-    <div className="pt-safe px-4">
-      <h1 className="py-4 text-xl font-bold">Histórico</h1>
-      <div className="mb-4 flex gap-2">
-        <select value={person} onChange={(e) => setPerson(e.target.value)} className={selectCls}>
-          <option value="">Todos</option>
+    <div className="pt-safe px-5">
+      <h1 className="pt-6 pb-4 text-2xl font-bold tracking-tight">Histórico</h1>
+      <div className="mb-7 grid grid-cols-2 gap-2">
+        <select aria-label="Pessoa" value={person} onChange={(e) => setPerson(e.target.value)} className={fieldCls}>
+          <option value="">Nós dois</option>
           {profiles.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
-        <select value={type} onChange={(e) => setType(e.target.value as EntryType | '')} className={selectCls}>
-          <option value="">Todos os tipos</option>
+        <select aria-label="Tipo" value={type} onChange={(e) => setType(e.target.value as EntryType | '')} className={fieldCls}>
+          <option value="">Tudo</option>
           {Object.entries(ENTRY_TYPE_LABEL).map(([k, v]) => (
             <option key={k} value={k}>{v}</option>
           ))}
         </select>
       </div>
 
-      {groups.length === 0 && <p className="py-10 text-center text-slate-500">Nada por aqui ainda.</p>}
+      {groups.length === 0 && (
+        <p className="text-muted">
+          {entries.length === 0 ? 'Nenhum lançamento ainda.' : 'Nenhum lançamento com esses filtros.'}
+        </p>
+      )}
 
       {groups.map(([month, list]) => (
-        <section key={month} className="mb-4 rounded-2xl bg-white px-4 pt-3 shadow-sm">
-          <div className="flex justify-between text-sm">
-            <h2 className="font-semibold">{formatMonth(`${month}-01`)}</h2>
-            <span className="font-medium tabular-nums text-slate-500">{formatBRL(sumEntries(list))}</span>
+        <section key={month} className="mb-8">
+          <div className="flex items-baseline justify-between gap-3 border-b border-ink pb-2">
+            <h2 className="text-lg font-bold">{formatMonth(`${month}-01`)}</h2>
+            <span className="font-semibold tabular-nums">{formatBRL(sumEntries(list))}</span>
           </div>
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-line">
             {list.map((e) => (
               <EntryItem
                 key={e.id}
